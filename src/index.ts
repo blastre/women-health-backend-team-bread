@@ -5,6 +5,7 @@ import { rateLimit } from "./middleware/rateLimit";
 import { adminAuth } from "./middleware/adminAuth";
 import { versionRoute, versionAdminRoute } from "./routes/version";
 import { adminRoute } from "./routes/admin";
+import { usersRoute } from "./routes/users";
 import { openApiSpec } from "./openapi";
 import { swaggerUiHtml } from "./swaggerUi";
 
@@ -22,6 +23,10 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 // Public, generously rate limited.
 app.use("/api/version", rateLimit(60, 60, "public"));
 app.route("/api", versionRoute);
+
+// Public: app registers a new install. Tighter limit — this writes rows.
+app.use("/api/users", rateLimit(10, 60, "create-user"));
+app.route("/api", usersRoute);
 
 // Admin: auth required, then a stricter rate limit.
 app.use("/api/admin/*", adminAuth);

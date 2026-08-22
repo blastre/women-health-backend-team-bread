@@ -53,6 +53,60 @@ export const openApiSpec = {
     },
   },
   paths: {
+    "/users": {
+      post: {
+        summary: "Register a new install (called once by the app after onboarding)",
+        tags: ["Users"],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "age", "cycleLength", "periodLength", "lastPeriodStart", "goals", "onboarded"],
+                properties: {
+                  name: { type: "string" },
+                  email: { type: "string", nullable: true },
+                  age: { type: "integer" },
+                  birthYear: { type: "integer", nullable: true },
+                  cycleLength: { type: "integer" },
+                  periodLength: { type: "integer" },
+                  lastPeriodStart: { type: "string", example: "2026-08-05" },
+                  goals: {
+                    type: "array",
+                    items: {
+                      type: "string",
+                      enum: ["know_period", "understand_body", "track_symptoms", "gather_symptoms", "get_pregnant", "im_pregnant", "manage_perimenopause", "none"],
+                    },
+                  },
+                  trackPriorities: {
+                    type: "array",
+                    items: { type: "string", enum: ["period_flow", "pms", "feelings", "energy", "sex_life", "skin", "cramps"] },
+                  },
+                  periodFrequency: { type: "string", enum: ["regular", "irregular", "none", "unknown"], nullable: true },
+                  healthConditions: {
+                    type: "array",
+                    items: { type: "string", enum: ["endometriosis", "adenomyosis", "pmos_pcos", "perimenopause", "poi", "migraines"] },
+                  },
+                  birthControl: { type: "string", nullable: true },
+                  reminderEnabled: { type: "boolean" },
+                  reminderDaysBefore: { type: "integer", nullable: true },
+                  reminderTime: { type: "string", nullable: true },
+                  reminderMessage: { type: "string", nullable: true },
+                  reminderSound: { type: "string", nullable: true },
+                  onboarded: { type: "boolean" },
+                  theme: { type: "string", enum: ["light", "dark"], nullable: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Created user id + profile" },
+          400: { description: "Missing required field(s)" },
+        },
+      },
+    },
     "/version": {
       get: {
         summary: "Get the current published app version",
