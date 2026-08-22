@@ -9,16 +9,16 @@ CREATE TABLE IF NOT EXISTS app_version (
 INSERT OR IGNORE INTO app_version (id, version, min_supported_version, updated_at)
 VALUES (1, '1.0.0', '1.0.0', datetime('now'));
 
--- One row per app install.
+-- One row per app install. Sequential id (1, 2, 3, ...) is what the app uses to identify itself.
 CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 -- One profile row per user (luna:profile).
 CREATE TABLE IF NOT EXISTS profiles (
-  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   name TEXT,
   email TEXT,
   age INTEGER,
@@ -41,10 +41,13 @@ CREATE TABLE IF NOT EXISTS profiles (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- One email maps to one account; NULLs (anonymous installs) are unconstrained.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_email ON profiles (email) WHERE email IS NOT NULL;
+
 -- One row per logged day per user (luna:logs entry).
 CREATE TABLE IF NOT EXISTS logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   date TEXT NOT NULL,       -- YYYY-MM-DD
   flow TEXT,                -- none | light | medium | heavy
   mood TEXT,                -- JSON array

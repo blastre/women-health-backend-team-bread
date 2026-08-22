@@ -62,7 +62,8 @@ adminRoute.get("/users", async (c) => {
 });
 
 adminRoute.get("/users/:id", async (c) => {
-  const id = c.req.param("id");
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "invalid_id" }, 400);
 
   const user = await c.env.DB.prepare(`SELECT * FROM users WHERE id = ?1`).bind(id).first();
   if (!user) return c.json({ error: "not_found" }, 404);
@@ -85,7 +86,8 @@ const PROFILE_COLUMNS = new Set([
 ]);
 
 adminRoute.patch("/users/:id/profile", async (c) => {
-  const id = c.req.param("id");
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "invalid_id" }, 400);
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({}));
 
   const entries = Object.entries(body).filter(([col]) => PROFILE_COLUMNS.has(col));
@@ -96,11 +98,19 @@ adminRoute.patch("/users/:id/profile", async (c) => {
   const setClause = entries.map(([col], i) => `${col} = ?${i + 1}`).join(", ");
   const values = entries.map(([, v]) => (typeof v === "object" ? JSON.stringify(v) : v));
 
-  const result = await c.env.DB.prepare(
-    `UPDATE profiles SET ${setClause}, updated_at = datetime('now') WHERE user_id = ?${entries.length + 1}`
-  )
-    .bind(...values, id)
-    .run();
+  let result;
+  try {
+    result = await c.env.DB.prepare(
+      `UPDATE profiles SET ${setClause}, updated_at = datetime('now') WHERE user_id = ?${entries.length + 1}`
+    )
+      .bind(...values, id)
+      .run();
+  } catch (err) {
+    if ((err as Error).message.includes("UNIQUE")) {
+      return c.json({ error: "email_taken", message: "An account with that email already exists." }, 409);
+    }
+    throw err;
+  }
 
   if (result.meta.changes === 0) {
     return c.json({ error: "not_found", message: "No profile for that user id." }, 404);

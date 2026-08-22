@@ -26,6 +26,12 @@ app.route("/api", versionRoute);
 
 // Public: app registers a new install. Tighter limit — this writes rows.
 app.use("/api/users", rateLimit(10, 60, "create-user"));
+// Public: recover userId by email. Tighter limit — guards against email enumeration.
+app.use("/api/users/by-email", rateLimit(20, 60, "user-lookup"));
+// Public, userId-scoped: the app's own profile/logs, no admin key needed.
+app.use("/api/users/:id/profile", rateLimit(60, 60, "public"));
+app.use("/api/users/:id/logs", rateLimit(60, 60, "public"));
+app.use("/api/users/:id/logs/:date", rateLimit(60, 60, "public"));
 app.route("/api", usersRoute);
 
 // Admin: auth required, then a stricter rate limit.

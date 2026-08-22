@@ -14,7 +14,7 @@ export const openApiSpec = {
       Profile: {
         type: "object",
         properties: {
-          user_id: { type: "string" },
+          user_id: { type: "integer" },
           name: { type: "string", nullable: true },
           email: { type: "string", nullable: true },
           age: { type: "integer", nullable: true },
@@ -41,7 +41,7 @@ export const openApiSpec = {
         type: "object",
         properties: {
           id: { type: "integer" },
-          user_id: { type: "string" },
+          user_id: { type: "integer" },
           date: { type: "string", example: "2026-08-05" },
           flow: { type: "string", enum: ["none", "light", "medium", "heavy"], nullable: true },
           mood: { type: "string", description: "JSON array" },
@@ -105,6 +105,71 @@ export const openApiSpec = {
           201: { description: "Created user id + profile" },
           400: { description: "Missing required field(s)" },
         },
+      },
+    },
+    "/users/by-email": {
+      get: {
+        summary: "Look up a userId by account email (recovery when the app lost its stored id)",
+        tags: ["Users"],
+        parameters: [{ name: "email", in: "query", required: true, schema: { type: "string" } }],
+        responses: { 200: { description: "{ userId }" }, 404: { description: "No account with that email" } },
+      },
+    },
+    "/users/{id}/profile": {
+      get: {
+        summary: "Get the app's own profile",
+        tags: ["Users"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: { 200: { description: "Profile" }, 404: { description: "Not found" } },
+      },
+      patch: {
+        summary: "Update the app's own profile field values",
+        tags: ["Users"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { type: "object", description: "Any subset of the UserProfile fields (camelCase)", additionalProperties: true },
+            },
+          },
+        },
+        responses: { 200: { description: "Updated profile" }, 404: { description: "Not found" }, 409: { description: "Email already taken" } },
+      },
+    },
+    "/users/{id}/logs": {
+      get: {
+        summary: "Get the app's own daily logs",
+        tags: ["Users"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: { 200: { description: "Log list" } },
+      },
+    },
+    "/users/{id}/logs/{date}": {
+      put: {
+        summary: "Create or update a log entry for a given day",
+        tags: ["Users"],
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+          { name: "date", in: "path", required: true, schema: { type: "string", example: "2026-08-05" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  flow: { type: "string", enum: ["none", "light", "medium", "heavy"] },
+                  mood: { type: "array", items: { type: "string" } },
+                  symptoms: { type: "array", items: { type: "string" } },
+                  note: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: "Created/updated log entry" }, 400: { description: "Invalid id or date" } },
       },
     },
     "/version": {
@@ -197,7 +262,7 @@ export const openApiSpec = {
         summary: "Get a user's full profile and logs",
         tags: ["Admin"],
         security: [{ adminKey: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
         responses: { 200: { description: "User, profile, logs" }, 404: { description: "Not found" } },
       },
     },
@@ -206,7 +271,7 @@ export const openApiSpec = {
         summary: "Update profile field values (schema is fixed)",
         tags: ["Admin"],
         security: [{ adminKey: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
         requestBody: {
           required: true,
           content: {
