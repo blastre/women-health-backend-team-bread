@@ -1,0 +1,13 @@
+name = "women-health-backend-team-bread"
+main = "src/index.ts"
+compatibility_date = "2026-08-22"
+compatibility_flags = ["nodejs_compat"]
+account_id = "1defd9e10024dc325f17a4e5069d28a6"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "luna-db"
+database_id = "0e52269c-f905-4f97-ae97-9785fcb0b960"
+
+[observability]
+enabled = true
